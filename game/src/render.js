@@ -151,10 +151,17 @@ function drawIsland(ctx, isle, t) {
   ctx.restore();
 }
 
-// --- Star ring: concept sprite, pulsing glow -------------------------
+// --- Star ring: complete gold ring, coin-spin + pulsing glow --------
+// The ring spins like a rotating coin: scaleX oscillates through a
+// full 360° turn (edge-on at the quarter turns) on a ~2.6s cycle,
+// phase-offset per ring so a row of rings ripples. The sprite itself
+// is a complete closed ring (redrawn 2026-12-19; the concept crop had
+// a chunk eaten from its upper-right arc by alpha cleanup).
 function starRing(ctx, ring, t) {
   const bob = Math.sin(ring.pulse) * 4;
   const pulse = 1 + Math.sin(ring.pulse * 2) * 0.07;
+  const spin = Math.cos(t * 2.4 + ring.pulse * 1.7);
+  const scaleX = Math.max(0.16, Math.abs(spin));
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.30 + Math.sin(ring.pulse * 2) * 0.12;
@@ -164,7 +171,18 @@ function starRing(ctx, ring, t) {
   ctx.fillStyle = grad;
   ctx.beginPath(); ctx.arc(ring.x, ring.y + bob, ring.r + 26, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  sprite(ctx, 'star-ring', ring.x, ring.y + bob, ring.r * 2.5 * pulse);
+  const img = IMG['star-ring'];
+  if (ready(img)) {
+    const w = ring.r * 2.5 * pulse;
+    const h = (w * img.naturalHeight) / img.naturalWidth;
+    ctx.save();
+    ctx.translate(ring.x, ring.y + bob);
+    ctx.scale(scaleX, 1);
+    // Edge-on flash: brighten as the ring turns side-on.
+    if (scaleX < 0.35) ctx.filter = 'brightness(1.35)';
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
   // Sparkle dither (pixelfx).
   for (let i = 0; i < 4; i++) {
     const a = t * 2.4 + i * (Math.PI / 2) + ring.pulse;
