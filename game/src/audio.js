@@ -56,6 +56,13 @@ export function sfx(name, combo = 1) {
   else if (name === 'win') [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'square', 0.06), i * 130));
   else if (name === 'start') tone(440, 0.14, 'square', 0.05, 220);
   else if (name === 'click') tone(880, 0.07, 'square', 0.04);
+  else if (name === 'shot') tone(940, 0.07, 'square', 0.028, -560);
+  else if (name === 'hit') tone(320, 0.06, 'square', 0.035, -140);
+  else if (name === 'corehit') tone(1240, 0.09, 'square', 0.045, -500);
+  else if (name === 'boom') { tone(160, 0.32, 'sawtooth', 0.09, -110); tone(80, 0.4, 'triangle', 0.1, -40); }
+  else if (name === 'bossdown') [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.34, 'square', 0.06), i * 140));
+  else if (name === 'warning') [0, 1, 2].forEach((i) => setTimeout(() => tone(587, 0.22, 'sawtooth', 0.06), i * 300));
+  else if (name === 'power') [660, 880, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'square', 0.05), i * 80));
 }
 
 export function toggleMute() {

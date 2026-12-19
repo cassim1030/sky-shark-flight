@@ -1,5 +1,5 @@
 // main.js — SKY SHARK boot, input, loop, storage, screenshot modes.
-// Hold SPACE / mouse / touch to climb, release to dive. ←/→ throttle.
+// Hold mouse/touch/W/↑ to climb, SPACE/J/FIRE to shoot, ←/→ throttle.
 // M mute, L language. Best score persists sandbox-safely.
 
 import { createGame, startRun, step } from './world.js';
@@ -9,9 +9,14 @@ import { ensureAudio, setEngine, sfx, toggleMute } from './audio.js';
 const STRINGS = {
   en: {
     subtitle: 'Cloud-Isle Flight — get the shark home!',
-    how1: 'HOLD  Space / Mouse / Touch  to climb',
-    how2: '← → throttle · rings = fuel + combo · mind the isles!',
-    mission: 'Mission: reach the lighthouse · ★5 bronze ★12 silver ★20 gold',
+    how1: 'HOLD  Mouse / Touch / W  to climb',
+    how2: 'SPACE / J / FIRE button — SHOOT the monsters!',
+    how3: '← → throttle · rings = fuel · P capsule = stronger shot',
+    mission: '3 LEVELS · boss at each end · ★5 bronze ★12 silver ★20 gold',
+    warnSub: 'A BOSS IS APPROACHING', kills: 'KILLS',
+    levelClear: (n) => 'LEVEL ' + n + ' CLEAR!',
+    nextLevel: (n) => '▶ LEVEL ' + n + ' — get ready…',
+    finalClear: 'ALL LEVELS CLEAR — HOME AT LAST!',
     start: '▶ TAKE OFF', again: '↻ FLY AGAIN', best: 'BEST',
     alt: 'ALT', spd: 'SPD', hdg: 'HDG', dist: 'DIST',
     fuel: 'FUEL', hull: 'HULL', score: 'SCORE', combo: 'COMBO',
@@ -21,6 +26,8 @@ const STRINGS = {
       fuel: 'Out of fuel — grab more star rings!',
       island: 'Clipped a floating isle.',
       bird: 'A gull took the wing off.',
+      foe: 'A sky monster got you.', boss: 'The boss rammed you.',
+      shot: 'Shot down by the boss.',
       cloudsea: 'Ditched in the cloud sea.',
     },
     bestCombo: 'best combo', medal: 'MEDAL', noMedal: 'No medal — chase the rings!',
@@ -29,9 +36,14 @@ const STRINGS = {
   },
   zh: {
     subtitle: '雲海浮島飛行 — 送小鯊魚回家！',
-    how1: '按住 空格 / 滑鼠 / 觸控 上升',
-    how2: '← → 油門 · 星環補油連擊 · 小心浮島！',
-    mission: '任務：抵達燈塔 · ★5 銅 ★12 銀 ★20 金',
+    how1: '按住 滑鼠 / 觸控 / W 上升',
+    how2: '空格 / J / FIRE 鈕 — 射擊怪物！',
+    how3: '← → 油門 · 星環補油 · P 膠囊強化火力',
+    mission: '共 3 關 · 每關尾 BOSS · ★5 銅 ★12 銀 ★20 金',
+    warnSub: 'BOSS 接近中', kills: '擊墜',
+    levelClear: (n) => '第 ' + n + ' 關 CLEAR！',
+    nextLevel: (n) => '▶ 第 ' + n + ' 關 — 準備…',
+    finalClear: '全關卡 CLEAR — 回到家了！',
     start: '▶ 起飛', again: '↻ 再飛一次', best: '最佳',
     alt: '高度', spd: '速度', hdg: '航向', dist: '距離',
     fuel: '燃油', hull: '機身', score: '分數', combo: '連擊',
@@ -41,6 +53,8 @@ const STRINGS = {
       fuel: '沒油了 — 多穿星環補油！',
       island: '撞上浮島了。',
       bird: '被海鷗撞壞機翼。',
+      foe: '被天空怪物撞上了。', boss: '被 BOSS 撞上了。',
+      shot: '被 BOSS 的彈幕擊落。',
       cloudsea: '迫降雲海。',
     },
     bestCombo: '最高連擊', medal: '獎牌', noMedal: '還沒獎牌 — 追星環吧！',
@@ -77,7 +91,7 @@ if (!STRINGS[lang]) lang = 'en';
 
 let best = Number(store.get('sky-shark-best')) || 0;
 const game = createGame(seed);
-const input = { climb: false, throttle: 0 };
+const input = { climb: false, throttle: 0, fire: false };
 const keys = new Set();
 
 function saveBest() {
@@ -118,9 +132,10 @@ canvas.addEventListener('pointerdown', (event) => {
   }
   if (game.mode === 'title' && inButton(BUTTONS.start, x, y)) { begin(); return; }
   if ((game.mode === 'win' || game.mode === 'crash') && inButton(BUTTONS.again, x, y)) { begin(); return; }
+  if (game.mode === 'play' && inButton(BUTTONS.fire, x, y)) { fireHeld = true; return; }
   input.climb = true;
 });
-window.addEventListener('pointerup', () => { input.climb = false; });
+window.addEventListener('pointerup', () => { input.climb = false; fireHeld = false; });
 canvas.addEventListener('pointerleave', () => { input.climb = false; });
 
 window.addEventListener('keydown', (event) => {
@@ -138,13 +153,18 @@ window.addEventListener('keydown', (event) => {
 });
 window.addEventListener('keyup', (event) => keys.delete(event.code));
 
+let fireHeld = false;
 function pollKeys() {
-  input.climb = pointerHeld || keys.has('Space') || keys.has('ArrowUp') || keys.has('KeyW');
+  input.climb = pointerHeld || keys.has('ArrowUp') || keys.has('KeyW');
+  input.fire = fireHeld || keys.has('Space') || keys.has('KeyJ');
   input.throttle = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) +
     (keys.has('ArrowLeft') || keys.has('KeyA') ? -1 : 0);
 }
 let pointerHeld = false;
-canvas.addEventListener('pointerdown', () => { pointerHeld = true; });
+canvas.addEventListener('pointerdown', (event) => {
+  const { x, y } = canvasPos(event);
+  if (!(game.mode === 'play' && inButton(BUTTONS.fire, x, y))) pointerHeld = true;
+});
 window.addEventListener('pointerup', () => { pointerHeld = false; });
 
 // Deterministic screenshot staging (?shot=title|play|end&seed=1):
@@ -179,13 +199,32 @@ function stageShot() {
       x: 430 + i * 150, y: 212 - i * 30, r: 30, got: false, missed: false, pulse: i * 1.3,
     }));
     game.birds = [{ x: 560, y: 120, vx: 60, flap: 2, hit: false }];
+    game.level = 2; game.shotLv = 3; game.muzzle = 0.05;
+    game.foes = [
+      { kind: 'imp', x: 500, y: 150, baseY: 150, hp: 1, maxHp: 1, r: 34, w: 84, vx: 95, t: 1, flash: 0, dead: false },
+      { kind: 'mine', x: 600, y: 420, baseY: 330, hp: 2, maxHp: 2, r: 36, w: 88, vx: 55, t: 2, flash: 0, dead: false },
+      { kind: 'cloud', x: 470, y: 400, baseY: 400, hp: 2, maxHp: 3, r: 46, w: 112, vx: 70, t: 3, flash: 0.1, dead: false },
+    ];
+    game.boss = { kind: 'boss-whale', name: 'CAPTAIN WHALE', hp: 17, maxHp: 28,
+      score: 800, x: 765, y: 245, t: 2, atkIn: 9, flash: 0, r: 92 };
+    game.bullets = [0, 1, 2, 3].map((i) => ({ x: 345 + i * 88, y: 230 - i * 4, vx: 740, vy: 0 }));
+    game.shots = [{ x: 620, y: 200, vx: -255, vy: 30 }, { x: 560, y: 300, vx: -255, vy: -20 }];
+    game.booms = [{ x: 565, y: 145, t: 0.12, scale: 1.0 }];
+    game.drops = [{ x: 400, y: 330, kind: 'power', t: 1 }];
     game.score = Math.max(game.score, 120);
     game.combo = Math.max(game.combo, 3);
     game.ringsGot = Math.max(game.ringsGot, 4);
     game.distance = Math.max(game.distance, 640);
+  } else if (shot === 'clear') {
+    startRun(game);
+    game.level = 1; game.bossesDown = 1; game.clearLevel = 1; game.clearT = 2.4;
+    game.score = 1450; game.ringsGot = 9; game.kills = 17; game.distance = 820;
+    game.foes = [{ kind: 'imp', x: 700, y: 140, baseY: 140, hp: 1, maxHp: 1, r: 34, w: 84, vx: 95, t: 1, flash: 0, dead: false }];
+    game.booms = [{ x: 760, y: 250, t: 0.15, scale: 1.8 }];
   } else if (shot === 'end') {
     startRun(game);
-    game.distance = 2599;
+    game.distance = 2499; game.bossesDown = 3; game.level = 3;
+    game.clearLevel = 3; game.clearT = 0.01; game.kills = 41;
     game.ringsGot = 14;
     game.combo = 6;
     game.bestCombo = 8;
@@ -207,6 +246,13 @@ function frame(now) {
     step(game, input, dt);
     for (const ev of game.events) {
       if (ev === 'ring') sfx('ring', game.combo);
+      else if (ev === 'shot') sfx('shot');
+      else if (ev === 'hit' || ev === 'feather') sfx('hit');
+      else if (ev === 'corehit') sfx('corehit');
+      else if (ev === 'boom') sfx('boom');
+      else if (ev === 'bossdown') sfx('bossdown');
+      else if (ev === 'warning') sfx('warning');
+      else if (ev === 'power') sfx('power');
       else if (ev.startsWith('hurt')) sfx('hurt');
       else if (ev === 'crash') sfx('crash');
       else if (ev === 'win') sfx('win');
@@ -226,4 +272,6 @@ window.__skyShark = () => ({
   mode: game.mode, score: game.score, rings: game.ringsGot,
   fuel: Math.round(game.fuel), hull: game.hull,
   distance: Math.floor(game.distance), combo: game.combo, best,
+  level: game.level, kills: game.kills, shotLv: game.shotLv,
+  bossHp: game.boss ? game.boss.hp : null, clearT: game.clearT,
 });
