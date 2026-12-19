@@ -46,7 +46,7 @@ export const PAL = {
 // --- Asset manifest (Phaser preload pattern) -------------------------
 const ASSETS = [
   'plane', 'windmill-isle', 'lighthouse-isle',
-  'star-ring', 'cloud', 'cloud2', 'waterfall', 'blades', 'bird',
+  'star-ring', 'cloud', 'cloud2', 'cloud3', 'waterfall', 'blades', 'bird',
   'fg-left', 'fg-right', 'cloud-sea', 'title-bg',
 ];
 const IMG = {};
@@ -213,18 +213,20 @@ function background(ctx, g) {
     const y = 168 + hash(i * 3 + 1) * 90;
     sprite(ctx, i % 2 ? 'lighthouse-isle' : 'windmill-isle', x, y, 118, 0.42);
   }
-  // Drifting clean cloud sprites (scrollFactor 0.45).
+  // Drifting whole cumulus clouds (scrollFactor 0.45): three complete
+  // puffy variants, closed silhouette, blue-grey underside, warm rim.
+  const CLOUDS = ['cloud', 'cloud2', 'cloud3'];
   const drift = (g.t * 16 + g.distance * 11) % 460;
   for (let i = -1; i < 4; i++) {
-    sprite(ctx, i % 2 ? 'cloud' : 'cloud2',
+    sprite(ctx, CLOUDS[Math.abs(i) % 3],
       i * 460 - drift + hash(i * 7) * 90 + 160,
-      70 + hash(i * 3) * 100, 230, 0.95);
+      84 + hash(i * 3) * 110, 240, 0.96);
   }
-  // Cloud sea along the bottom, clean cloud sprites only.
+  // Cloud sea along the bottom: overlapping whole clouds.
   const sea = (g.distance * 20) % 380;
   for (let i = -1; i < 4; i++) {
-    sprite(ctx, i % 2 ? 'cloud' : 'cloud2', i * 380 - sea + 190, VIEW.h - 16, 340, 0.95);
-    sprite(ctx, i % 2 ? 'cloud2' : 'cloud', i * 380 - sea + 330, VIEW.h + 10, 390, 1);
+    sprite(ctx, CLOUDS[Math.abs(i) % 3], i * 380 - sea + 190, VIEW.h - 6, 360, 0.96);
+    sprite(ctx, CLOUDS[(Math.abs(i) + 1) % 3], i * 380 - sea + 340, VIEW.h + 22, 410, 1);
   }
 }
 
