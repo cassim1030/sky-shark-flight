@@ -56,7 +56,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function spawnIsland(g) {
   const r = g.rng;
-  const kind = ['windmill', 'lighthouse', 'waterfall', 'pine'][Math.floor(r() * 4)];
+  const kind = ['windmill', 'lighthouse', 'torii', 'onsen', 'castle', 'pagoda', 'academy'][Math.floor(r() * 7)];
   const top = r() < 0.42; // some islands hang from the top of the sky
   const w = 150 + r() * 130;
   const h = 105 + r() * 105;

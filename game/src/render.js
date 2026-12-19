@@ -45,7 +45,8 @@ export const PAL = {
 
 // --- Asset manifest (Phaser preload pattern) -------------------------
 const ASSETS = [
-  'plane', 'windmill-isle', 'lighthouse-isle',
+  'plane', 'windmill-isle', 'lighthouse-isle', 'torii-isle', 'onsen-isle',
+  'castle-isle', 'pagoda-isle', 'academy-isle',
   'star-ring', 'cloud', 'cloud2', 'cloud3', 'waterfall', 'blades', 'bird',
   'fg-left', 'fg-right', 'cloud-sea', 'title-bg',
 ];
@@ -106,10 +107,19 @@ export function drawPlane(ctx, x, y, pitch, t, blink, scale = 1) {
 // Only the two cleanly cut concept isles are used; the old far-isle /
 // pine-isle cutouts left ghostly semi-transparent rectangles in the
 // sky and were removed (polish pass 2026-12-19).
+// Seven island variants: windmill/lighthouse from the concept art
+// plus five Japanese-isekai isles (torii shrine, onsen bathhouse,
+// castle keep, bamboo pagoda, crystal academy) generated in the
+// same pixel style/palette and keyed from magenta (2026-12-19,
+// Cassim: 「多參考日本異世界的遊戲素材」).
 const ISLE_SPRITE = {
   windmill: 'windmill-isle', lighthouse: 'lighthouse-isle',
-  waterfall: 'windmill-isle', pine: 'lighthouse-isle',
+  torii: 'torii-isle', onsen: 'onsen-isle', castle: 'castle-isle',
+  pagoda: 'pagoda-isle', academy: 'academy-isle',
+  waterfall: 'torii-isle', pine: 'pagoda-isle',
 };
+const FAR_ISLES = ['windmill-isle', 'torii-isle', 'castle-isle',
+  'lighthouse-isle', 'pagoda-isle', 'onsen-isle', 'academy-isle'];
 
 function drawIsland(ctx, isle, t) {
   const name = ISLE_SPRITE[isle.kind] || 'windmill-isle';
@@ -207,7 +217,7 @@ function background(ctx, g) {
   for (let i = -1; i < 3; i++) {
     const x = i * 640 - far + hash(i + Math.floor(g.distance / 128)) * 90 + 150;
     const y = 150 + hash(i * 3 + 1) * 70;
-    sprite(ctx, i % 2 ? 'lighthouse-isle' : 'windmill-isle', x, y, 84, 0.28);
+    sprite(ctx, FAR_ISLES[i % FAR_ISLES.length], x, y, 84, 0.28);
   }
   // Drifting whole cumulus clouds (scrollFactor 0.45): three complete
   // puffy variants, closed silhouette, blue-grey underside, warm rim.
