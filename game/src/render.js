@@ -125,13 +125,9 @@ function drawIsland(ctx, isle, t) {
     ctx.scale(1, -1);
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
   } else {
-    const bottom = VIEW.h + 34;
+    const bottom = VIEW.h - 26;
     ctx.drawImage(img, cx - w / 2, bottom - h, w, h);
-    // Animated waterfall overlay (concept crop, shimmering).
-    const fallX = cx + w * (isle.kind === 'lighthouse' ? 0.10 : 0.24);
-    const fallTop = bottom - h * 0.52;
-    const shimmer = 0.75 + Math.sin(t * 6 + isle.seed) * 0.2;
-    sprite(ctx, 'waterfall', fallX, fallTop + h * 0.20, w * 0.20, shimmer);
+    // Waterfall is part of the solid island sprite now.
     if (isle.kind === 'lighthouse') {
       // Sweeping lamp beam (ACCENT, additive glow).
       const lampX = cx + w * 0.06, lampY = bottom - h * 0.93;
@@ -210,8 +206,8 @@ function background(ctx, g) {
   const far = (g.distance * 5) % 640;
   for (let i = -1; i < 3; i++) {
     const x = i * 640 - far + hash(i + Math.floor(g.distance / 128)) * 90 + 150;
-    const y = 168 + hash(i * 3 + 1) * 90;
-    sprite(ctx, i % 2 ? 'lighthouse-isle' : 'windmill-isle', x, y, 118, 0.42);
+    const y = 150 + hash(i * 3 + 1) * 70;
+    sprite(ctx, i % 2 ? 'lighthouse-isle' : 'windmill-isle', x, y, 84, 0.28);
   }
   // Drifting whole cumulus clouds (scrollFactor 0.45): three complete
   // puffy variants, closed silhouette, blue-grey underside, warm rim.
@@ -235,8 +231,8 @@ function foreground(ctx, g) {
   const off = (g.distance * 44) % 980;
   for (let i = -1; i < 3; i++) {
     const x = i * 980 - off;
-    sprite(ctx, 'fg-left', x + 170, VIEW.h + 54, 340, 1);
-    sprite(ctx, 'fg-right', x + 780, VIEW.h + 50, 290, 1);
+    sprite(ctx, 'fg-left', x + 90, VIEW.h + 66, 240, 0.95);
+    sprite(ctx, 'fg-right', x + 890, VIEW.h + 64, 220, 0.95);
   }
 }
 
@@ -311,7 +307,7 @@ function hud(ctx, g, L) {
   text(ctx, L.hull, 692, 14, 12, PAL.cream);
   for (let i = 0; i < 3; i++) {
     // Hull hearts as mini concept planes.
-    sprite(ctx, 'plane', 744 + i * 27, 15, 30, i < g.hull ? 1 : 0.22);
+    sprite(ctx, 'plane', 742 + i * 29, 15, 24, i < g.hull ? 1 : 0.22);
   }
   text(ctx, `${L.score} ${g.score}`, 938, 20, 21, PAL.cream, 'right');
   if (g.combo > 1) {
@@ -322,15 +318,16 @@ function hud(ctx, g, L) {
     text(ctx, `★ ${g.ringsGot}`, 938, 46, 18, PAL.accent, 'right');
   }
   // Progress strip to the lighthouse, mini plane marker.
-  px(ctx, 22, VIEW.h - 16, VIEW.w - 44, 7, 'rgba(27,58,75,0.75)');
-  px(ctx, 22, VIEW.h - 16, (VIEW.w - 44) * Math.min(1, g.distance / GOAL_M), 7, PAL.accent);
-  sprite(ctx, 'plane', 22 + (VIEW.w - 44) * Math.min(1, g.distance / GOAL_M), VIEW.h - 22, 34);
+  px(ctx, 14, VIEW.h - 30, VIEW.w - 28, 22, 'rgba(27,58,75,0.72)');
+  px(ctx, 22, VIEW.h - 22, VIEW.w - 44, 7, 'rgba(255,255,255,0.35)');
+  px(ctx, 22, VIEW.h - 22, (VIEW.w - 44) * Math.min(1, g.distance / GOAL_M), 7, PAL.accent);
+  sprite(ctx, 'plane', 22 + (VIEW.w - 44) * Math.min(1, g.distance / GOAL_M), VIEW.h - 19, 30);
 }
 
 export const BUTTONS = {
   start: { x: 360, y: 402, w: 240, h: 56 },
   again: { x: 360, y: 408, w: 240, h: 56 },
-  lang: { x: 856, y: 74, w: 88, h: 34 },
+  lang: { x: 856, y: 452, w: 88, h: 34 },
 };
 
 function button(ctx, b, label, t) {
