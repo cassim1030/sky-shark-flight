@@ -42,7 +42,7 @@ export function createGame(seed = 1) {
     rings: [],
     birds: [],
     particles: [],
-    spawnIn: 1.2,
+    spawnIn: 3.4,
     ringIn: 0.8,
     birdIn: 4,
     shake: 0,
@@ -97,7 +97,7 @@ export function startRun(g) {
   g.mode = 'play';
   // Opening tableau: a windmill island low-left, rings arcing ahead.
   g.islands.push({ x: 620, w: 230, h: 210, kind: 'windmill', top: false, y: VIEW.h - 184, seed: 7, spin: 0.6 });
-  g.islands.push({ x: 1080, w: 190, h: 190, kind: 'lighthouse', top: false, y: VIEW.h - 164, seed: 11, spin: 0 });
+  g.islands.push({ x: 1440, w: 190, h: 190, kind: 'lighthouse', top: false, y: VIEW.h - 164, seed: 11, spin: 0 });
   for (let i = 0; i < 3; i++) {
     g.rings.push({ x: 520 + i * 170, y: 215 - i * 34, r: 30, got: false, missed: false, pulse: i });
   }
@@ -162,7 +162,7 @@ export function step(g, input, dt) {
 
   const scroll = g.speed * dt;
   g.spawnIn -= dt;
-  if (g.spawnIn <= 0) { spawnIsland(g); g.spawnIn = 2.7 + g.rng() * 1.8; }
+  if (g.spawnIn <= 0) { spawnIsland(g); g.spawnIn = 4.8 + g.rng() * 2.6; }
   g.ringIn -= dt;
   if (g.ringIn <= 0) { spawnRing(g); g.ringIn = 1.9 + g.rng() * 1.7; }
   g.birdIn -= dt;
