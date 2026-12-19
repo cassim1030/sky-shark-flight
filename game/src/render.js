@@ -45,7 +45,7 @@ export const PAL = {
 
 // --- Asset manifest (Phaser preload pattern) -------------------------
 const ASSETS = [
-  'plane', 'windmill-isle', 'lighthouse-isle', 'pine-isle', 'far-isle',
+  'plane', 'windmill-isle', 'lighthouse-isle',
   'star-ring', 'cloud', 'cloud2', 'waterfall', 'blades', 'bird',
   'fg-left', 'fg-right', 'cloud-sea', 'title-bg',
 ];
@@ -103,16 +103,19 @@ export function drawPlane(ctx, x, y, pitch, t, blink, scale = 1) {
 }
 
 // --- Islands: concept sprites, waterfall + blade overlays ------------
+// Only the two cleanly cut concept isles are used; the old far-isle /
+// pine-isle cutouts left ghostly semi-transparent rectangles in the
+// sky and were removed (polish pass 2026-12-19).
 const ISLE_SPRITE = {
   windmill: 'windmill-isle', lighthouse: 'lighthouse-isle',
-  waterfall: 'far-isle', pine: 'far-isle',
+  waterfall: 'windmill-isle', pine: 'lighthouse-isle',
 };
 
 function drawIsland(ctx, isle, t) {
-  const name = ISLE_SPRITE[isle.kind] || 'pine-isle';
+  const name = ISLE_SPRITE[isle.kind] || 'windmill-isle';
   const img = IMG[name];
   if (!ready(img)) return;
-  const w = isle.w * (isle.kind === 'pine' || isle.kind === 'waterfall' ? 1.85 : 1.18);
+  const w = isle.w * 1.18;
   const h = (w * img.naturalHeight) / img.naturalWidth;
   const cx = isle.x + isle.w / 2;
   ctx.save();
@@ -184,25 +187,26 @@ function background(ctx, g) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
 
-  // Far floating isles (scrollFactor 0.25, concept sprite, hazed).
-  const far = (g.distance * 5) % 560;
+  // Far floating isles (scrollFactor 0.25): the two clean concept
+  // isles at small size, uniformly hazed — clean alpha, no remnants.
+  const far = (g.distance * 5) % 640;
   for (let i = -1; i < 3; i++) {
-    const x = i * 560 - far + hash(i + Math.floor(g.distance / 112)) * 110 + 120;
-    const y = 150 + hash(i * 3 + 1) * 150;
-    sprite(ctx, 'far-isle', x, y, 190, 0.55);
+    const x = i * 640 - far + hash(i + Math.floor(g.distance / 128)) * 90 + 150;
+    const y = 168 + hash(i * 3 + 1) * 90;
+    sprite(ctx, i % 2 ? 'lighthouse-isle' : 'windmill-isle', x, y, 118, 0.42);
   }
-  // Drifting concept clouds (scrollFactor 0.45).
+  // Drifting clean cloud sprites (scrollFactor 0.45).
   const drift = (g.t * 16 + g.distance * 11) % 460;
   for (let i = -1; i < 4; i++) {
     sprite(ctx, i % 2 ? 'cloud' : 'cloud2',
       i * 460 - drift + hash(i * 7) * 90 + 160,
-      64 + hash(i * 3) * 110, 250, 0.9);
+      70 + hash(i * 3) * 100, 230, 0.95);
   }
-  // Cloud sea strip from the concept, scrolling at the bottom.
+  // Cloud sea along the bottom, clean cloud sprites only.
   const sea = (g.distance * 20) % 380;
   for (let i = -1; i < 4; i++) {
-    sprite(ctx, i % 2 ? 'cloud' : 'cloud2', i * 380 - sea + 190, VIEW.h - 34, 460, 0.95);
-    sprite(ctx, i % 2 ? 'cloud2' : 'cloud', i * 380 - sea + 330, VIEW.h - 6, 520, 1);
+    sprite(ctx, i % 2 ? 'cloud' : 'cloud2', i * 380 - sea + 190, VIEW.h - 16, 340, 0.95);
+    sprite(ctx, i % 2 ? 'cloud2' : 'cloud', i * 380 - sea + 330, VIEW.h + 10, 390, 1);
   }
 }
 
@@ -211,8 +215,8 @@ function foreground(ctx, g) {
   const off = (g.distance * 44) % 980;
   for (let i = -1; i < 3; i++) {
     const x = i * 980 - off;
-    sprite(ctx, 'fg-left', x + 170, VIEW.h + 6, 380, 0.96);
-    sprite(ctx, 'fg-right', x + 780, VIEW.h + 2, 320, 0.96);
+    sprite(ctx, 'fg-left', x + 170, VIEW.h + 54, 340, 1);
+    sprite(ctx, 'fg-right', x + 780, VIEW.h + 50, 290, 1);
   }
 }
 
